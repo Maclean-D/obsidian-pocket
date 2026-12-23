@@ -201,8 +201,9 @@ function normalizeTranscript(recording: JsonRecord): PocketTranscript | null {
 		return null;
 	}
 
+	const speakers = asRecord(recording.speakers) ?? {};
 	const segments = getArray(transcript, "segments")
-		.map((segment) => normalizeTranscriptSegment(segment))
+		.map((segment) => normalizeTranscriptSegment(segment, speakers))
 		.filter((item): item is PocketTranscriptSegment => item !== null);
 
 	return {
@@ -212,7 +213,7 @@ function normalizeTranscript(recording: JsonRecord): PocketTranscript | null {
 	};
 }
 
-function normalizeTranscriptSegment(raw: unknown): PocketTranscriptSegment | null {
+function normalizeTranscriptSegment(raw: unknown, speakers: JsonRecord): PocketTranscriptSegment | null {
 	const value = asRecord(raw);
 	if (!value) {
 		return null;
@@ -229,10 +230,18 @@ function normalizeTranscriptSegment(raw: unknown): PocketTranscriptSegment | nul
 	return {
 		start,
 		end,
-		speaker: getNullableString(value, "speaker"),
+		speaker: resolveSpeaker(value, speakers),
 		text,
 		originalText: getNullableString(value, "originalText"),
 	};
+}
+
+// Pocket keeps the raw label (e.g. SPEAKER_00) in `speaker` and the assigned name separately.
+function resolveSpeaker(segment: JsonRecord, speakers: JsonRecord): string | null {
+	const label = getNullableString(segment, "speaker");
+	const speaker = label ? asRecord(speakers[label]) : null;
+	const name = getString(segment, "speakerName")?.trim() || (speaker && getString(speaker, "name")?.trim());
+	return name || label;
 }
 
 function normalizeActionItems(value: JsonRecord): PocketActionItem[] {

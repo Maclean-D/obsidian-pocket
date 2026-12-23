@@ -36,12 +36,12 @@ export interface PocketSyncSettings {
 	insightsTag: string;
 	maxDaysPerSyncRun: number;
 	onlyImportCompletedSummaries: boolean;
-	resyncUpdatedSummaries: boolean;
 	importTranscriptWhenAvailable: boolean;
 	autoSyncEnabled: boolean;
 	runOnStartup: boolean;
 	syncIntervalMinutes: number;
 	pauseAutoSyncAfterFailures: boolean;
+	showAutoSyncNotices: boolean;
 	baseFolder: string;
 	conversationFolder: string;
 	insightsFolder: string;
@@ -266,12 +266,12 @@ export const DEFAULT_SETTINGS: PocketSyncSettings = {
 	insightsTag: DEFAULT_INSIGHTS_TAG,
 	maxDaysPerSyncRun: 30,
 	onlyImportCompletedSummaries: true,
-	resyncUpdatedSummaries: true,
 	importTranscriptWhenAvailable: true,
 	autoSyncEnabled: true,
 	runOnStartup: true,
 	syncIntervalMinutes: DEFAULT_SYNC_INTERVAL_MINUTES,
 	pauseAutoSyncAfterFailures: true,
+	showAutoSyncNotices: false,
 	baseFolder: DEFAULT_BASE_FOLDER,
 	conversationFolder: DEFAULT_CONVERSATION_FOLDER,
 	insightsFolder: DEFAULT_INSIGHTS_FOLDER,

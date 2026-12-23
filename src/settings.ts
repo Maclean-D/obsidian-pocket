@@ -184,15 +184,6 @@ export class PocketSyncSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Re-sync updated summaries")
-			.setDesc("Update generated files when Pocket content changes upstream.")
-			.addToggle((toggle) =>
-				toggle.setValue(this.plugin.settings.resyncUpdatedSummaries).onChange(async (value) => {
-					await this.plugin.updateSettings({ resyncUpdatedSummaries: value });
-				}),
-			);
-
-		new Setting(containerEl)
 			.setName("Import transcript when available")
 			.setDesc("Request transcript data so conversations can write `transcript.md`.")
 			.addToggle((toggle) =>
@@ -239,6 +230,13 @@ export class PocketSyncSettingTab extends PluginSettingTab {
 				}),
 			);
 
+		this.addToggleSetting(
+			containerEl,
+			"Show notices for automatic syncs",
+			"Show a notice when startup and scheduled syncs start and finish. Failures always show a notice.",
+			this.plugin.settings.showAutoSyncNotices,
+			async (value) => this.plugin.updateSettings({ showAutoSyncNotices: value }),
+		);
 	}
 
 	private renderOrganizationSection(containerEl: HTMLElement): void {

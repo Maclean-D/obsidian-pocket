@@ -9,6 +9,8 @@ Sync Pocket AI conversations and insights into Markdown notes.
 - Sync conversations into split transcript, summary, action item, and mind map notes
 - Sync insights tagged with `highlights`
 - Auto-sync, startup sync, and manual sync
+- Automatic syncs stay quiet unless something fails
+- Speaker names from Pocket in transcripts
 - Custom folders and filename templates
 - Writes Pocket metadata as normal Obsidian properties
 - Keeps note content in a managed block so you can add your own notes around it

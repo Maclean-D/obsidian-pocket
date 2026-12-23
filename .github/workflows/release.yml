@@ -46,12 +46,9 @@ jobs:
         with:
           body: |
             ## Changes
-            - Sync conversations into Drive-style folders with transcript, summary, action item, and mind map files.
-            - Sync Pocket insights as single notes under the Insights folder.
-            - Add rate-limit-aware public API syncing and GitHub artifact attestations for release assets.
-
-            ## Obsidian review
-            - Raises the minimum Obsidian app version to match the APIs used by the settings UI.
+            - Startup and scheduled syncs no longer show notices unless something fails. Turn them back on with **Show notices for automatic syncs**.
+            - Transcripts use the speaker names assigned in Pocket. Existing notes pick them up the next time Pocket reports the recording as updated.
+            - Remove the "Re-sync updated summaries" toggle, which had no effect. Use **Update existing notes on re-sync** instead.
           files: |
             main.js
             manifest.json

@@ -90,7 +90,11 @@ export default class PocketSyncPlugin extends Plugin {
 	}
 
 	async runSync(options: SyncOptions): Promise<SyncReport> {
-		new Notice("Pocket sync started. This may take a few minutes.", 4000);
+		const isAutomatic = options.reason === "startup" || options.reason === "interval";
+		const showProgressNotices = !isAutomatic || this.settings.showAutoSyncNotices;
+		if (showProgressNotices) {
+			new Notice("Pocket sync started. This may take a few minutes.", 4000);
+		}
 		this.settingTab?.display();
 		const refreshIntervalId = window.setInterval(() => {
 			this.settingTab?.display();
@@ -100,7 +104,7 @@ export default class PocketSyncPlugin extends Plugin {
 			const report = await this.syncService.runSync(options);
 			if (report.errors.length > 0) {
 				new Notice(report.errors[0] ?? "Pocket sync failed.", 8000);
-			} else {
+			} else if (showProgressNotices) {
 				new Notice(
 					report.dryRun
 						? `Pocket sync dry run complete: ${report.created} create, ${report.updated} update, ${report.archived} archive.`
