@@ -42,7 +42,7 @@ export function registerCommands(plugin: PocketSyncPlugin): void {
 		callback: () => {
 			new NumberPromptModal(plugin.app, {
 				title: "Backfill notes",
-				description: "Choose how many days of Pocket history to sync.",
+				description: "Choose how many days to sync. With existing note updates enabled, this also rechecks conversation details for corrections.",
 				initialValue: DEFAULT_BACKFILL_DAYS,
 				onSubmit: (days) => {
 					void plugin.runSync({

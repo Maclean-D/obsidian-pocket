@@ -18,6 +18,7 @@ import type {
 	SyncReport,
 } from "../types";
 import { subtractDays, toPocketDateString } from "../utils/date";
+import { conversationDigest, selectRechecks } from "./conversationChecks";
 import { SyncStateStore } from "./stateStore";
 
 interface SyncWindow {
@@ -136,20 +137,25 @@ export class SyncService {
 			const recordsToPersist: PocketTrackedRecord[] = [];
 			const hydratedRecordings: NormalizedPocketRecording[] = [];
 
+			const candidates = listItems
+				.filter(item => this.shouldProcessListItem(item, settings, options.scope) && matchesTagFilters(item, settings))
+				.map(item => {
+					const tracked = this.stateStore.getRecord(item.id);
+					const required = this.shouldFetchDetails(item, tracked, settings, options.forceFullScan ?? false);
+					return { item, tracked, required };
+				});
+			const optional = candidates.flatMap(({ item, tracked, required }) =>
+				!required && settings.updateExistingNotes && tracked?.kind === "conversation" && !isInsightRecording(item, settings.insightsTag)
+					? [tracked] : []);
+			const rechecks = options.reason === "backfill"
+				? new Set(optional.map(record => record.id))
+				: selectRechecks(optional, settings.conversationRecheckHours, Date.parse(syncStartedAt));
+			const digests = new Map<string, string | undefined>();
 			let detailFetchCount = 0;
-			for (const listItem of listItems) {
-				if (!this.shouldProcessListItem(listItem, settings, options.scope)) {
-					continue;
-				}
 
-				if (!matchesTagFilters(listItem, settings)) {
-					continue;
-				}
-
+			for (const { item: listItem, tracked: trackedRecord, required } of candidates) {
 				seenIds.add(listItem.id);
-				const trackedRecord = this.stateStore.getRecord(listItem.id);
-
-				if (!this.shouldFetchDetails(listItem, trackedRecord, settings, options.forceFullScan ?? false)) {
+				if (!required && !rechecks.has(listItem.id)) {
 					if (trackedRecord) {
 						recordsToPersist.push({
 							...trackedRecord,
@@ -159,6 +165,12 @@ export class SyncService {
 					}
 					report.skipped += 1;
 					continue;
+				}
+
+				// Rotate optional checks even on an incomplete response. Never advance
+				// the content digest until all the corresponding notes have succeeded.
+				if (!required && trackedRecord) {
+					recordsToPersist.push({ ...trackedRecord, lastSeenAt: syncStartedAt, lastDetailCheckAt: syncStartedAt });
 				}
 
 				try {
@@ -172,8 +184,13 @@ export class SyncService {
 					});
 					const normalized = normalizeRecordingDetail(detail, listItem, settings);
 
-					if (!normalized) {
+					if (!normalized || normalized.id !== listItem.id) {
 						report.warnings.push(`Skipped Pocket recording ${listItem.id} because the details payload was incomplete.`);
+						report.skipped += 1;
+						continue;
+					}
+
+					if (!matchesTagFilters(normalized, settings)) {
 						report.skipped += 1;
 						continue;
 					}
@@ -188,6 +205,22 @@ export class SyncService {
 						normalized.transcript = null;
 					}
 
+					if (normalized.kind === "conversation") {
+						if (!required && trackedRecord && settings.importTranscriptWhenAvailable && settings.includeTranscript
+							&& findTrackedArtifactPath(trackedRecord, "transcript")
+							&& !this.shouldRenderConversationArtifact(normalized, settings, "transcript")) {
+							report.warnings.push("Skipped a conversation recheck because its transcript was missing.");
+							report.skipped += 1;
+							continue;
+						}
+
+						const digest = await conversationDigest(normalized, settings);
+						if (!required && digest && digest === trackedRecord?.conversationDigest) {
+							report.skipped += 1;
+							continue;
+						}
+						digests.set(normalized.id, digest);
+					}
 					hydratedRecordings.push(normalized);
 				} catch (error) {
 					const message = this.describeError(error);
@@ -247,6 +280,8 @@ export class SyncService {
 					recordingAt: pendingRecord.recording.recordingAt,
 					lastSeenAt: syncStartedAt,
 					lastSourceUpdatedAt: pendingRecord.recording.updatedAt,
+					lastDetailCheckAt: syncStartedAt,
+					conversationDigest: digests.get(recordingId),
 					archivedAt: null,
 				});
 			}
@@ -266,7 +301,9 @@ export class SyncService {
 				report.archived += archiveCount;
 			}
 
-			this.stateStore.upsertRecords(recordsToPersist);
+			if (!dryRun) {
+				this.stateStore.upsertRecords(recordsToPersist);
+			}
 			report.finishedAt = new Date().toISOString();
 			this.stateStore.completeSync(report);
 			await this.stateStore.persist();

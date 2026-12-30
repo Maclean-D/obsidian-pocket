@@ -40,6 +40,7 @@ export interface PocketSyncSettings {
 	autoSyncEnabled: boolean;
 	runOnStartup: boolean;
 	syncIntervalMinutes: number;
+	conversationRecheckHours: number;
 	pauseAutoSyncAfterFailures: boolean;
 	showAutoSyncNotices: boolean;
 	baseFolder: string;
@@ -175,6 +176,8 @@ export interface PocketTrackedRecord {
 	recordingAt: string;
 	lastSeenAt: string;
 	lastSourceUpdatedAt: string;
+	lastDetailCheckAt?: string;
+	conversationDigest?: string;
 	archivedAt: string | null;
 }
 
@@ -270,6 +273,7 @@ export const DEFAULT_SETTINGS: PocketSyncSettings = {
 	autoSyncEnabled: true,
 	runOnStartup: true,
 	syncIntervalMinutes: DEFAULT_SYNC_INTERVAL_MINUTES,
+	conversationRecheckHours: 0,
 	pauseAutoSyncAfterFailures: true,
 	showAutoSyncNotices: false,
 	baseFolder: DEFAULT_BASE_FOLDER,
