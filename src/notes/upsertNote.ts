@@ -196,18 +196,20 @@ function removePocketFrontmatter(existingFrontmatter: string | null): string {
 		return "";
 	}
 
-	let nextFrontmatter = existingFrontmatter
-		.replace(new RegExp(`(^|\\n)${FRONTMATTER_BLOCK_KEY}:\\n(?:  .*\\n?)*`, "m"), "")
-		.trim();
+	// Consume only the field and its trailing newline. Eating the preceding
+	// newline joins unrelated properties and hides subsequent keys.
+	let nextFrontmatter = existingFrontmatter.replace(
+		new RegExp(`^${FRONTMATTER_BLOCK_KEY}:(?:\\n|$)(?:  .*\\n?)*`, "gm"),
+		"",
+	);
 
 	for (const key of MANAGED_FRONTMATTER_KEYS) {
 		nextFrontmatter = nextFrontmatter
-			.replace(new RegExp(`(^|\\n)${escapeRegExp(key)}:\\n(?:  - .*\\n?)*`, "m"), "")
-			.replace(new RegExp(`(^|\\n)${escapeRegExp(key)}: .*\\n?`, "m"), "")
-			.trim();
+			.replace(new RegExp(`^${escapeRegExp(key)}:(?:\\n|$)(?:  - .*\\n?)*`, "gm"), "")
+			.replace(new RegExp(`^${escapeRegExp(key)}: .*\\n?`, "gm"), "");
 	}
 
-	return nextFrontmatter;
+	return nextFrontmatter.trim();
 }
 
 function renderFrontmatterEntries(frontmatter: FrontmatterValueMap): string {
