@@ -16,6 +16,7 @@ export function sanitizeSettings(settings: Partial<PocketSyncSettings>): PocketS
 		excludeTags: settings.excludeTags?.trim() ?? DEFAULT_SETTINGS.excludeTags,
 		insightsTag: settings.insightsTag?.trim() || DEFAULT_SETTINGS.insightsTag,
 		maxDaysPerSyncRun: clampNumber(settings.maxDaysPerSyncRun, 1, 365, DEFAULT_SETTINGS.maxDaysPerSyncRun),
+		conversationRecheckHours: clampNumber(settings.conversationRecheckHours, 0, 24, 0),
 		syncIntervalMinutes: clampNumber(settings.syncIntervalMinutes, 5, 1440, DEFAULT_SETTINGS.syncIntervalMinutes),
 		baseFolder: normalizeFolderPath(settings.baseFolder ?? DEFAULT_SETTINGS.baseFolder) || DEFAULT_SETTINGS.baseFolder,
 		conversationFolder:
@@ -425,6 +426,19 @@ export class PocketSyncSettingTab extends PluginSettingTab {
 		this.addToggleSetting(containerEl, "Update existing notes on re-sync", "Modify existing Pocket notes when Pocket changes upstream content.", this.plugin.settings.updateExistingNotes, async (value) =>
 			this.plugin.updateSettings({ updateExistingNotes: value }),
 		);
+
+		new Setting(containerEl)
+			.setName("Recheck recent conversations")
+			.setDesc("Check for edits even when Pocket's update time is unchanged. Requires existing note updates. Adds up to five detail requests per sync.")
+			.addDropdown(dropdown => dropdown
+				.addOption("0", "Off")
+				.addOption("1", "Hourly")
+				.addOption("6", "Every six hours")
+				.addOption("12", "Every twelve hours")
+				.addOption("24", "Daily")
+				.setValue(String(this.plugin.settings.conversationRecheckHours))
+				.onChange(async value => this.plugin.updateSettings({ conversationRecheckHours: Number(value) })),
+			);
 
 		new Setting(containerEl)
 			.setName("Deleted recording behavior")

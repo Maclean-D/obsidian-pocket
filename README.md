@@ -23,6 +23,16 @@ Sync Pocket AI conversations and insights into Markdown notes.
 4. Click `Test connection`
 5. Click `Sync now` or use the ribbon button
 
+## Check for conversation corrections
+
+Pocket can change speaker names or transcript text without changing a recording's update time.
+Enable **Update existing notes on re-sync** and choose **Recheck recent conversations**
+in Pocket Sync settings to catch those edits. The setting defaults to **Off**.
+
+- Ordinary syncs recheck up to five eligible conversations in the current sync window, oldest check first. The interval is a minimum age, not a separate timer.
+- For older conversations, run **Backfill previous days**. With existing note updates enabled, backfill rechecks all eligible conversations in the selected window, even when periodic checks are off. This can make one extra Pocket detail request per unchanged conversation, subject to the existing sync window and API limits.
+- The first recheck of an older note can rewrite it to establish a baseline. Use **Managed sync block only** to keep annotations outside the generated content. The plugin stores a check time and a content digest locally. Unchanged content skips subsequent rewrites.
+
 ## Default output
 
 - Conversations: `Pocket/Conversations/{YYYY-MM-DD}/{Title}`
